@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh‑CN">
+<head>
+<meta charset="UTF‑8">
+<meta name="viewport" content="width=device‑width, initial‑scale=1.0">
+<title>Complex Frontend Demo</title>
+<style>
+*{margin:0;padding:0;box‑sizing:border‑box;font‑family:"Consolas",system‑ui,monospace;}
+:root{
+  --bg‑main:#0f141e;
+  --bg‑card:#1a202c;
+  --bg‑term:#05080f;
+  --text‑pri:#e2e8f0;
+  --text‑sec:#94a3b8;
+  --accent:#38bdf8;
+  --green:#4ade80;
+  --warn:#fbbf24;
+  --red:#f87171;
+  --border:#2d3748;
+}
+body{background:var(--bg‑main);color:var(--text‑pri);padding:16px;line‑height:1.6;}
+.container{max‑width:1200px;margin:0 auto;}
+header{margin‑bottom:20px;}
+h1{font‑size:22px;margin‑bottom:6px;color:var(--accent);}
+.desc{color:var(--text‑sec);font‑size:13px;}
+
+.tabs{display:flex;gap:4px;margin‑bottom:12px;border‑bottom:1px solid var(--border);}
+.tab{padding:8px 16px;background:var(--bg‑card);border:none;color:var(--text‑sec);cursor:pointer;border‑radius:4px 4px 0 0;}
+.tab.active{background:var(--accent);color:#000;}
+.tab‑panel{display:none;padding:12px;background:var(--bg‑card);border‑radius:0 0 6px 6px;margin‑bottom:16px;}
+.tab‑panel.show{display:block;}
+
+.terminal{
+  background:var(--bg‑term);
+  border:1px solid var(--border);
+  border‑radius:6px;
+  padding:12px;
+  height:320px;
+  overflow‑y:auto;
+  margin‑bottom:14px;
+}
+.term‑line{margin‑bottom:4px;font‑size:13px;white‑space:pre‑wrap;}
+.prompt{color:var(--green);}
+.term‑input{
+  width:100%;
+  background:transparent;
+  border:none;
+  color:var(--text‑pri);
+  outline:none;
+  font‑size:13px;
+}
+
+.grid‑row{display:grid;grid‑template‑columns:1fr 1fr;gap:14px;margin‑bottom:14px;}
+.card{background:var(--bg‑card);padding:14px;border‑radius:6px;border:1px solid var(--border);}
+.card h3{font‑size:15px;margin‑bottom:10px;color:var(--accent);}
+.bar‑wrap{display:flex;align‑items:center;gap:8px;margin‑bottom:8px;}
+.bar‑label{width:90px;font‑size:12px;color:var(--text‑sec);}
+.bar‑bg{flex:1;height:14px;background:#273041;border‑radius:99px;overflow:hidden;}
+.bar‑fill{height:100%;background:var(--accent);width:0%;transition:width 1.2s ease;}
+
+.form‑item{margin‑bottom:10px;}
+label{display:block;font‑size:12px;color:var(--text‑sec);margin‑bottom:3px;}
+input,select{
+  width:100%;padding:7px 9px;
+  background:#111827;border:1px solid var(--border);
+  color:var(--text‑pri);border‑radius:4px;
+}
+button{
+  padding:8px 14px;background:var(--accent);color:#000;
+  border:none;border‑radius:4px;cursor:pointer;font‑weight:bold;
+}
+button.danger{background:var(--red);color:white;}
+
+.log‑box{
+  background:#0b101a;
+  border:1px solid var(--border);
+  height:140px;
+  overflow‑y:auto;
+  padding:10px;font‑size:12px;
+}
+.log‑entry{margin‑bottom:3px;color:var(--text‑sec);}
+
+@media(max‑width:720px){
+  .grid‑row{grid‑template‑columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Complex HTML‑JS Demo</h1>
+    <div class="desc">多标签页｜终端模拟器｜动态图表｜LocalStorage｜响应式｜动画流输出</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data‑tab="tab‑term">终端</button>
+    <button class="tab" data‑tab="tab‑stat">统计图表</button>
+    <button class="tab" data‑tab="tab‑setting">设置</button>
+    <button class="tab" data‑tab="tab‑log">运行日志</button>
+  </div>
+
+  <div id="tab‑term" class="tab‑panel show">
+    <div class="terminal" id="termBox"></div>
+    <div style="display:flex;gap:6px;">
+      <span class="prompt">$</span>
+      <input class="term‑input" id="termInput" placeholder="输入命令: help / clear / calc 1+2 / sleep 1000" autocomplete="off">
+    </div>
+  </div>
+
+  <div id="tab‑stat" class="tab‑panel">
+    <div class="grid‑row">
+      <div class="card">
+        <h3>资源占用模拟</h3>
+        <div class="bar‑wrap">
+          <div class="bar‑label">CPU</div>
+          <div class="bar‑bg"><div class="bar‑fill" id="barCpu"></div></div>
+          <span id="valCpu">0%</span>
+        </div>
+        <div class="bar‑wrap">
+          <div class="bar‑label">Memory</div>
+          <div class="bar‑bg"><div class="bar‑fill" id="barMem"></div></div>
+          <span id="valMem">0%</span>
+        </div>
+        <div class="bar‑wrap">
+          <div class="bar‑label">Disk</div>
+          <div class="bar‑bg"><div class="bar‑fill" id="barDisk"></div></div>
+          <span id="valDisk">0%</span>
+        </div>
+        <br>
+        <button onclick="runStatAnimate()">启动模拟</button>
+      </div>
+      <div class="card">
+        <h3>任务计数器</h3>
+        <div style="font‑size:28px;margin:12px 0;" id="taskCounter">0</div>
+        <button onclick="addTask()">新增任务</button>
+        <button class="danger" onclick="resetTask()">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab‑setting" class="tab‑panel">
+    <div class="card">
+      <h3>本地存储配置(刷新页面不丢失)</h3>
+      <div class="form‑item">
+        <label>用户名</label>
+        <input id="inpUser" placeholder="输入你的用户名">
+      </div>
+      <div class="form‑item">
+        <label>主题模式</label>
+        <select id="selTheme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div style="margin‑top:10px;">
+        <button onclick="saveConfig()">保存配置</button>
+        <button class="danger" onclick="clearConfig()">清除配置</button>
+      </div>
+      <div style="margin‑top:10px;font‑size:12px;color:var(--text‑sec);" id="cfgTip"></div>
+    </div>
+  </div>
+
+  <div id="tab‑log" class="tab‑panel">
+    <div class="card">
+      <h3>系统事件日志</h3>
+      <div class="log‑box" id="logBox"></div>
+      <div style="margin‑top:8px;">
+        <button onclick="addLog('manual','用户手动记录一条事件')">新增日志</button>
+        <button class="danger" onclick="clearLog()">清空日志</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========= Tab切换 =========
+const tabs=document.querySelectorAll('.tab');
+tabs.forEach(t=>{
+  t.onclick=()=>{
+    tabs.forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab‑panel').forEach(p=>p.classList.remove('show'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('show');
+    addLog('tab',`切换标签页:${t.dataset.tab}`);
+  }
+})
+
+// ========= Terminal模拟器 =========
+const termBox=document.getElementById('termBox');
+const termInput=document.getElementById('termInput');
+
+function printTerm(text,cls=""){
+  const div=document.createElement('div');
+  div.className="term‑line "+cls;
+  div.textContent=text;
+  termBox.appendChild(div);
+  termBox.scrollTop=termBox.scrollHeight;
+}
+printTerm("==== Complex Terminal Demo ====","prompt");
+printTerm("输入 help 查看可用命令");
+
+termInput.addEventListener('keydown',async e=>{
+  if(e.key!=='Enter') return;
+  const cmd=termInput.value.trim();
+  printTerm(`$ ${cmd}`);
+  await handleCommand(cmd);
+  termInput.value="";
+})
+
+async function handleCommand(line){
+  if(!line) return;
+  const parts=line.split(/\s+/);
+  const cmd=parts[0];
+  switch(cmd){
+    case 'help':
+      printTerm("命令列表:");
+      printTerm("  help        帮助");
+      printTerm("  clear       清屏");
+      printTerm("  calc expr   计算表达式，例 calc 3*7");
+      printTerm("  sleep ms    等待毫秒");
+      break;
+    case 'clear': termBox.innerHTML="";break;
+    case 'calc':{
+      try{
+        const res=eval(parts.slice(1).join(''));
+        printTerm(`Result: ${res}`);
+      }catch{printTerm("Error:表达式非法")}
+      break;
+    }
+    case 'sleep':{
+      const ms=Number(parts[1]);
+      printTerm(`sleep ${ms}ms ...`);
+      await new Promise(r=>setTimeout(r,ms));
+      printTerm("sleep done");
+      break;
+    }
+    default:
+      printTerm(`unknown command: ${cmd}`);
+  }
+  addLog('term',`执行命令:${line}`);
+}
+
+// ========= 统计面板动画 =========
+let statTimer=null;
+function runStatAnimate(){
+  if(statTimer) return;
+  statTimer=setInterval(()=>{
+    const cpu=Math.floor(Math.random()*85+10);
+    const mem=Math.floor(Math.random()*75+15);
+    const disk=Math.floor(Math.random()*45+20);
+    document.getElementById('barCpu').style.width=cpu+'%';
+    document.getElementById('valCpu').innerText=cpu+'%';
+    document.getElementById('barMem').style.width=mem+'%';
+    document.getElementById('valMem').innerText=mem+'%';
+    document.getElementById('barDisk').style.width=disk+'%';
+    document.getElementById('valDisk').innerText=disk+'%';
+  },1400);
+  addLog('stat','启动资源模拟动画');
+}
+
+let taskCount=0;
+function addTask(){
+  taskCount++;
+  document.getElementById('taskCounter').innerText=taskCount;
+  addLog('task',`新增任务，计数=${taskCount}`);
+}
+function resetTask(){
+  taskCount=0;
+  document.getElementById('taskCounter').innerText=0;
+  addLog('task','任务计数器重置');
+}
+
+// ========= LocalStorage配置 =========
+function loadConfig(){
+  const raw=localStorage.getItem("complex‑cfg");
+  if(!raw) return;
+  const cfg=JSON.parse(raw);
+  document.getElementById('inpUser').value=cfg.user||"";
+  document.getElementById('selTheme').value=cfg.theme||"dark";
+}
+function saveConfig(){
+  const cfg={
+    user:document.getElementById('inpUser').value,
+    theme:document.getElementById('selTheme').value
+  };
+  localStorage.setItem("complex‑cfg",JSON.stringify(cfg));
+  document.getElementById('cfgTip').innerText="✅配置已保存到LocalStorage";
+  addLog('config','保存配置完成');
+}
+function clearConfig(){
+  localStorage.removeItem("complex‑cfg");
+  document.getElementById('inpUser').value="";
+  document.getElementById('cfgTip').innerText="⚠️配置已清除";
+  addLog('config','清除本地配置');
+}
+
+// ========= Log日志模块 =========
+const logBox=document.getElementById('logBox');
+function addLog(type,msg){
+  const time=new Date().toLocaleTimeString();
+  const entry=document.createElement('div');
+  entry.className="log‑entry";
+  entry.textContent=`[${time}] [${type}] ${msg}`;
+  logBox.appendChild(entry);
+  logBox.scrollTop=logBox.scrollHeight;
+}
+function clearLog(){
+  logBox.innerHTML="";
+  addLog('system','日志被清空');
+}
+
+// 页面初始化
+window.onload=()=>{
+  loadConfig();
+  addLog('system','页面初始化完成');
+}
+</script>
+</body>
+</html>
